@@ -21,6 +21,7 @@
 //   --path <目录>     手动指定宿主 compaction-basic 包目录
 
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -48,12 +49,39 @@ function parseArgs(argv) {
   };
 }
 
-/** 解析宿主包目录：显式参数 > 环境变量 > DSH 安装目录推算。 */
+/**
+ * 解析宿主 compaction-basic 包目录。
+ *
+ * 不猜路径：这里**没有任何默认安装位置**，只认显式指定的三种来源，探不到就由调用方报错。
+ * 写死安装目录在别人机器上必然失效，而且错了还容易静默改到别的地方。
+ *
+ * 优先级：--path > DSH_COMPACTION_BASIC_ROOT（直接给包目录）> DSH_APP_ROOT（给安装根）
+ *
+ * @param {string|undefined} explicitPath --path 传入的包目录
+ * @returns {string|null} 解析到的目录；null 表示无法确定
+ */
 function resolvePackageRoot(explicitPath) {
-  if (explicitPath !== undefined && explicitPath !== null && explicitPath !== '') return path.resolve(explicitPath);
-  if (process.env.DSH_COMPACTION_BASIC_ROOT) return path.resolve(process.env.DSH_COMPACTION_BASIC_ROOT);
-  const appRoot = process.env.DSH_APP_ROOT ?? '/volume1/@appstore/DeepSeekHarness-NAS';
-  return path.join(appRoot, 'packages/compaction/compaction-basic');
+  if (typeof explicitPath === 'string' && explicitPath !== '') return path.resolve(explicitPath);
+
+  const directRoot = process.env.DSH_COMPACTION_BASIC_ROOT;
+  if (typeof directRoot === 'string' && directRoot !== '') return path.resolve(directRoot);
+
+  const appRoot = process.env.DSH_APP_ROOT;
+  if (typeof appRoot === 'string' && appRoot !== '') {
+    const derived = path.join(appRoot, 'packages', 'compaction', 'compaction-basic');
+    // DSH_APP_ROOT 指错了就报 null，让调用方给出明确提示，而不是拿着错路径继续写
+    return fsSync.existsSync(derived) ? derived : null;
+  }
+
+  return null;
+}
+
+/** 打印「路径没确定」时的三种解决办法。 */
+function reportMissingPackageRoot() {
+  console.error('找不到宿主 compaction-basic 包目录。请任选一种方式指定：');
+  console.error('  1) --path <DSH 安装根>/packages/compaction/compaction-basic');
+  console.error('  2) DSH_COMPACTION_BASIC_ROOT=<同上>');
+  console.error('  3) DSH_APP_ROOT=<DSH 安装根>（其下应存在 packages/compaction/compaction-basic）');
 }
 
 /**
@@ -126,6 +154,10 @@ function readCurrentPromptText(source) {
 async function main() {
   const { shouldApply, shouldRevert, packageRoot: explicitRoot, promptFile } = parseArgs(process.argv.slice(2));
   const packageRoot = resolvePackageRoot(explicitRoot);
+  if (packageRoot === null) {
+    reportMissingPackageRoot();
+    process.exit(2);
+  }
 
   if (shouldRevert) {
     await revertAll(packageRoot);

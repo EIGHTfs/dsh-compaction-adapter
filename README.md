@@ -20,17 +20,25 @@ node scripts/patch-compaction-prompt.mjs --apply --prompt prompts/another.md
 
 ## 用法
 
+先指定宿主包目录（脚本不猜安装位置，必须显式给出），然后：
+
 ```bash
 node scripts/patch-compaction-prompt.mjs            # 预演，不写盘
 node scripts/patch-compaction-prompt.mjs --apply    # 写入（自动备份）
 node scripts/patch-compaction-prompt.mjs --revert   # 从备份还原
 ```
 
-指定宿主包目录：
+指定宿主包目录的三种方式，任选一种：
 
 ```bash
-node scripts/patch-compaction-prompt.mjs --apply --path <compaction-basic 包目录>
+node scripts/patch-compaction-prompt.mjs --apply --path <DSH 安装根>/packages/compaction/compaction-basic
+
+DSH_COMPACTION_BASIC_ROOT=<同上> node scripts/patch-compaction-prompt.mjs --apply
+
+DSH_APP_ROOT=<DSH 安装根> node scripts/patch-compaction-prompt.mjs --apply
 ```
+
+三者都未提供、或提供的路径下找不到该包时，脚本直接报错退出（退出码 2），不会去猜别的位置。
 
 ## 改了什么
 
