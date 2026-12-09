@@ -1,0 +1,26 @@
+{
+  "name": "dsh-compaction-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Customize the compaction prompt used by DSH session compaction",
+  "bin": {
+    "dsh-compaction-patch": "scripts/patch-compaction-prompt.mjs"
+  },
+  "scripts": {
+    "patch": "node scripts/patch-compaction-prompt.mjs",
+    "patch:apply": "node scripts/patch-compaction-prompt.mjs --apply",
+    "patch:revert": "node scripts/patch-compaction-prompt.mjs --revert",
+    "test": "node test/run-tests.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "scripts",
+    "lib",
+    "docs",
+    "README.md"
+  ],
+  "license": "MIT"
+}
